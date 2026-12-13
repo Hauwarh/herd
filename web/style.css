@@ -7,7 +7,7 @@ main{max-width:900px;margin:auto;padding:0 14px}section{padding:18px 0;border-to
 .toggle{display:flex;gap:6px;margin-bottom:8px}.toggle button,form button,.samples button,.cardbtns button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
 .toggle button.on{background:var(--acc);color:#0d1117;border-color:var(--acc);font-weight:700}
 .mapwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}svg{width:100%;height:auto;display:block;touch-action:manipulation}
-svg text{fill:#c9d1d9;font-size:15px;pointer-events:none}svg line{stroke:#ffffff14}
+svg text{fill:#e6edf3;font-size:22px;pointer-events:none}svg line{stroke:#ffffff1c}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .tip{background:#1f2630;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 .herd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}.herd b{font-size:15px}
@@ -21,3 +21,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .bar{height:10px;border-radius:5px;display:inline-block;vertical-align:middle}
 footer{max-width:900px;margin:auto;padding:20px 14px 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 @media(min-width:760px){.cards{grid-template-columns:1fr 1fr}h1{font-size:40px}}
+.winrow{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:12px 0 2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{background:var(--card);color:var(--ink);border:0;padding:8px 16px;font-size:14px}.seg button.on{background:var(--acc);color:#0d1117;font-weight:700}
+.sk{width:100%;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.cardbtns{display:flex;gap:6px;margin-top:10px}
+.sc{background:linear-gradient(135deg,#1f3a1d,#10151c);border:1px solid #2f4a2d;border-radius:18px;padding:18px;margin:10px 0}
+.sc .big{font-size:56px;font-weight:900;color:var(--acc);line-height:1}.sc .sub{font-size:18px;margin:6px 0}.sc .verdict{color:#c9d1d9;font-size:14px}
+.sc .hb{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 6px}.sc .hb i{display:block}
+.mapwrap{touch-action:pan-y}svg text{paint-order:stroke;stroke:#0d1117;stroke-width:4px;stroke-linejoin:round;font-weight:600}
+svg .sel{stroke:#fff;stroke-width:3}

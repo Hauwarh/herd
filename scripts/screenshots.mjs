@@ -21,13 +21,13 @@ async function shot(name, clipSel) {
 }
 await send('Page.navigate', { url: base + '/' }); await sleep(5000);
 console.log('meta:', await evalJs('document.querySelector("#meta").textContent'));
-await shot('01-hero-map', 'header'); // placeholder overwritten below
-await evalJs('(()=>{const h=document.querySelector("header").getBoundingClientRect().height;return 1})()');
-await shot('01-map', '#map');
-await shot('02-findings', '#findings');
-await shot('03-weekly', '#weekly');
-await evalJs('document.querySelector("#byLabel").click()'); await sleep(500); await shot('04-map-by-label', '.mapwrap');
+await shot('01-flow-labels-vs-herds', '#flow');
+await shot('02-map-by-herd', '#map');
+await evalJs('document.querySelector("#byLabel").click()'); await sleep(500); await shot('03-map-by-label', '.mapwrap');
+await shot('04-findings', '#findings');
 await evalJs('document.querySelector("#samples button").click()');
-for (let i = 0; i < 30; i++) { await sleep(1000); const t = await evalJs('document.querySelector("#wout").textContent'); if (t && !t.startsWith('Reading')) { console.log('wallet:', t.slice(0, 300)); break; } }
-await shot('05-wallet', '#wallet');
+for (let i = 0; i < 30; i++) { await sleep(1000); const t = await evalJs('document.querySelector("#wout").textContent'); if (t && !t.startsWith('Reading')) { console.log('wallet:', t.slice(0, 200)); break; } }
+await shot('05-wallet-scorecard', '#wallet');
+await evalJs('document.querySelector("#win button[data-w=\\"30\\"]").click()'); await sleep(2500); console.log('30d meta:', await evalJs('document.querySelector("#meta").textContent'));
+await shot('06-flow-30d', '#flow');
 chrome.kill(); process.exit(0);

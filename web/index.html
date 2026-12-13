@@ -3,33 +3,41 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Herd · how Solana tokens really move together</title>
 <meta name="description" content="Herd clusters Solana tokens by how their prices actually move, and compares those herds with the labels they're marketed under. Data by CoinGecko.">
-<meta property="og:title" content="Herd · your 5 tokens might be 1 bet">
+<meta name="theme-color" content="#0d1117">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header class="hero">
   <div class="brand">🐃 Herd</div>
   <h1>Five tokens, five labels… <em>one bet?</em></h1>
   <p class="lede">Herd groups Solana tokens by how their prices <b>actually</b> move together, then checks that against the labels they're sold under (AI, DePIN, memes…).</p>
+  <div class="winrow"><span>Window</span><div class="seg" id="win"><button data-w="30">30d</button><button data-w="90" class="on">90d</button><button data-w="180">180d</button></div></div>
   <p class="meta" id="meta">Loading data…</p>
-  <nav class="tabs"><a href="#map">Map</a><a href="#findings">Findings</a><a href="#weekly">This week</a><a href="#wallet">Check a wallet</a><a href="#method">Method</a></nav>
+  <nav class="tabs"><a href="#flow">Labels vs herds</a><a href="#map">Map</a><a href="#findings">Findings</a><a href="#weekly">This week</a><a href="#wallet">Wallet</a><a href="#method">Method</a></nav>
 </header>
 <main>
+<section id="flow">
+  <h2>Labels vs real herds</h2>
+  <p class="hint">Left: the label CoinGecko gives each token. Right: the herd it really moves with. Every ribbon that leaves a label in several directions is a label that doesn't hold up.</p>
+  <canvas id="sankey" class="sk"></canvas>
+  <div class="cardbtns"><button id="skSave">Save image</button><button id="skX">Post on X</button></div>
+</section>
 <section id="map">
   <h2>The herd map</h2>
-  <p class="hint">Each dot is a token. Tokens that move together sit together. Tap a dot for details.</p>
-  <div class="toggle"><button id="byHerd" class="on">Colour by real herd</button><button id="byLabel">Colour by CoinGecko label</button></div>
-  <div class="mapwrap"><svg id="svg" viewBox="0 0 1000 1000" role="img" aria-label="Network map of Solana tokens"></svg></div>
-  <div id="legend" class="legend"></div>
+  <p class="hint">Bubble size = market cap. Lines = strong co-movement. Tap near a bubble for details.</p>
+  <div class="toggle"><button id="byHerd" class="on">Colour by real herd</button><button id="byLabel">Colour by label</button></div>
+  <div class="mapwrap"><svg id="svg" viewBox="0 0 1000 1050" role="img" aria-label="Network map of Solana tokens"></svg></div>
   <div id="tip" class="tip" hidden></div>
+  <div id="legend" class="legend"></div>
   <div id="herdlist"></div>
 </section>
-<section id="findings"><h2>What the data says</h2><p class="hint">Generated automatically from the numbers on every refresh. Tap a card to save or share it.</p><div id="cards" class="cards"></div></section>
+<section id="findings"><h2>What the data says</h2><p class="hint">Generated from the numbers for the selected window. Tap a button to save or share a card.</p><div id="cards" class="cards"></div></section>
 <section id="weekly"><h2>Who switched herds this week</h2><div id="weeklybody"></div></section>
 <section id="wallet">
   <h2>Check a wallet</h2>
-  <p class="hint">Paste any public Solana address. Herd only <b>reads</b> public balances. No wallet connection, no signatures, no transactions.</p>
+  <p class="hint">Paste any public Solana address. Herd only <b>reads</b> public balances: no wallet connection, no signatures, no transactions.</p>
   <form id="wform"><input id="addr" placeholder="Solana wallet address" autocomplete="off" spellcheck="false"><button>Check</button></form>
   <div id="samples" class="samples"></div>
+  <p class="hint" id="samplenote"></p>
   <div id="wout"></div>
 </section>
 <section id="method"><h2>Method</h2><div id="methodbody"></div></section>

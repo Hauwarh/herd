@@ -11,8 +11,7 @@ import requests
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 RAW.mkdir(parents=True, exist_ok=True)
-N_TOKENS = int(os.environ.get("HERD_N_TOKENS", "150"))
-DAYS = int(os.environ.get("HERD_DAYS", "120"))
+DAYS = int(os.environ.get("HERD_DAYS", "200"))
 
 
 def load_env():
@@ -78,56 +77,67 @@ def cached(name, fn, max_age_h):
     return data
 
 
+MIN_MCAP = float(os.environ.get("HERD_MIN_MCAP", "2000000"))     # market-cap floor, USD
+MIN_VOL = float(os.environ.get("HERD_MIN_VOL", "100000"))        # 24h volume floor, USD (keeps illiquid noise out)
+MAX_CANDIDATES = int(os.environ.get("HERD_MAX_CANDIDATES", "480"))
+CATEGORIES = ["solana-ecosystem", "solana-meme-coins"]
+
+
 def main():
-    markets = []
-    for page in (1, 2):
-        m = get("/coins/markets", {"vs_currency": "usd", "category": "solana-ecosystem",
-                                   "order": "market_cap_desc", "per_page": 250, "page": page,
-                                   "price_change_percentage": "7d,30d"})
-        markets += m or []
-    (RAW / "markets.json").write_text(json.dumps(markets))
-    print("markets:", len(markets))
-    # SOL itself is the market benchmark; make sure it is present
-    if not any(c["id"] == "solana" for c in markets):
-        s = get("/coins/markets", {"vs_currency": "usd", "ids": "solana"})
-        markets = (s or []) + markets
+    seen, markets = set(), []
+    for cat in CATEGORIES:
+        for page in range(1, 5):
+            m = get("/coins/markets", {"vs_currency": "usd", "category": cat, "order": "market_cap_desc",
+                                       "per_page": 250, "page": page, "price_change_percentage": "7d,30d"})
+            if not m:
+                break
+            for c in m:
+                if c["id"] not in seen:
+                    seen.add(c["id"]); markets.append(c)
+            if len(m) < 250:
+                break
+    markets.sort(key=lambda c: -(c.get("market_cap") or 0))
+    if "solana" not in seen:
+        s_ = get("/coins/markets", {"vs_currency": "usd", "ids": "solana"})
+        markets = (s_ or []) + markets
+    print("markets listed:", len(markets))
+    cand = [c for c in markets if c["id"] == "solana" or ((c.get("market_cap") or 0) >= MIN_MCAP and (c.get("total_volume") or 0) >= MIN_VOL)]
+    cand = cand[:MAX_CANDIDATES]
+    print("candidates after mcap/volume floors:", len(cand))
 
     chosen, details = [], {}
-    for c in markets:
-        if len(chosen) >= N_TOKENS:
-            break
-        if not c.get("market_cap"):
-            continue
+    for i, c in enumerate(cand):
         cid = c["id"]
         d = cached(f"coin/{cid}.json", lambda: get(f"/coins/{cid}", {
             "localization": "false", "tickers": "false", "market_data": "false",
             "community_data": "false", "developer_data": "false", "sparkline": "false"}), 24 * 7)
+        if i % 50 == 0:
+            print(f"  details {i}/{len(cand)}", flush=True)
         if not d:
             continue
         cats = [x for x in (d.get("categories") or []) if x]
         mint = (d.get("platforms") or {}).get("solana") or ""
         if cid != "solana" and not mint:
             continue  # only tokens that actually live on Solana
-        low = " ".join(cats).lower()
-        if "stablecoin" in low:
+        if "stablecoin" in " ".join(cats).lower():
             continue  # stablecoins don't move, so they carry no co-movement signal
         details[cid] = {"categories": cats, "mint": mint, "symbol": c["symbol"], "name": c["name"],
-                        "image": c.get("image"), "market_cap": c.get("market_cap"),
+                        "image": c.get("image"), "market_cap": c.get("market_cap"), "volume": c.get("total_volume"),
                         "price": c.get("current_price"),
                         "chg7d": c.get("price_change_percentage_7d_in_currency"),
                         "chg30d": c.get("price_change_percentage_30d_in_currency")}
         chosen.append(cid)
-    print("solana tokens chosen:", len(chosen))
+    print("solana tokens chosen:", len(chosen), flush=True)
 
     for i, cid in enumerate(chosen):
-        mc = cached(f"chart/{cid}.json", lambda: get(f"/coins/{cid}/market_chart",
+        mc = cached(f"chart{DAYS}/{cid}.json", lambda: get(f"/coins/{cid}/market_chart",
                     {"vs_currency": "usd", "days": DAYS, "interval": "daily"}), 20)
-        if i % 25 == 0:
-            print(f"  charts {i}/{len(chosen)}")
+        if i % 50 == 0:
+            print(f"  charts {i}/{len(chosen)}", flush=True)
         if mc:
             details[cid]["has_chart"] = True
     (RAW / "tokens.json").write_text(json.dumps({"fetched_at": int(time.time()), "plan": PLAN,
-                                                  "days": DAYS, "tokens": details}, indent=0))
+                                                  "days": DAYS, "tokens": details}))
     print("done")
 
 
