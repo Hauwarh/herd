@@ -1,22 +1,21 @@
-# Herd — 3-minute demo script
+# Herd: 3-minute demo script (plain language)
 
-**0:00–0:20 · Hook (face or voice over the hero screen)**
+Open on the Herd home screen (phone). Say numbers from the live site on the day you record; they change daily.
+
+**0:00–0:20 · Hook**
 "I thought my wallet was diversified. I had AI tokens, DePIN, memes, five different labels. But when I measured how they actually move, it was really one bet. So I built Herd."
 
-**0:20–0:45 · The problem**
-"Every token comes with a label. Labels are marketing. What matters for your risk is which tokens rise and fall together. Herd measures that for the top Solana tokens, using CoinGecko data, and refreshes every day."
+**0:20–0:50 · Paste the wallet**
+"Herd looks at which Solana tokens really rise and fall together, using CoinGecko price history. I paste my wallet here." Tap a sample wallet (or "5 AI tokens" in the pretend wallet). "It holds five tokens with five labels… Herd says it's really 1.7 bets." Scroll the breakdown: "These three are effectively the same bet. They move together."
 
-**0:45–1:30 · The herd map**
-Scroll to the map. "Each dot is a Solana token. Tokens that move together sit together. This colour is the real herd." Tap *Colour by CoinGecko label*. "And this is what they're sold as. Watch the purple AI dots: nearly half of them sit in the meme-led herd." Tap RENDER: "Labelled AI, moves with the memecoins."
-"Before clustering I remove the market-wide move, regressing on SOL and the whole market, so herds show what's specific to each group, not just 'crypto went up'."
+**0:50–1:35 · The token I was about to buy**
+"Say I'm about to buy PUMP. Does it spread my risk?" Type it in *Would this token diversify me?* "Adds 0.0 bets. It moves with VIRTUAL, GRASS and ATH, which I already hold. It would have added nothing." Tap *Save image*: "I can share this card."
 
-**1:30–2:05 · Findings**
-Scroll the cards. Read 2–3 live ones, e.g. "11 of 25 AI tokens run with the meme-led herd", "Labels explain little: ARI 0.15", "In sell-offs, correlation jumps from 0.28 to 0.41: diversification disappears when you need it." Tap *Save image* to show the shareable card.
+**1:35–2:05 · What would actually help**
+Scroll to suggestions. "Herd shows tokens from groups I don't hold, only ones with real liquidity from CoinGecko's onchain pool data, so I could actually sell them. For example ANTFUN would take me from 1.7 to 2.8 bets." Say once: "Not financial advice, just diversification maths."
 
-**2:05–2:40 · Check a wallet (Solana)**
-"Paste any Solana address. No connecting, no signing: it just reads public on-chain balances." Tap a sample wallet. "Four tokens, four labels… 1.0 independent bets. This wallet is basically one bet."
+**2:05–2:40 · The proof**
+Scroll up to *Labels vs real herds*. "Left is the label CoinGecko gives each token, right is the group it really moves with. The ribbons crossing show labels don't match behaviour: for example nearly half of the AI tokens move with the meme group. And when SOL falls, tokens move together much more (correlation 0.41 vs 0.28), so diversification shrinks when you need it." Flash the map, tap one bubble.
 
-**2:40–3:00 · Live + close**
-Show *This week*: "Herds shift as narratives change; 77 of 225 tokens switched this week. A GitHub Action refreshes everything daily from CoinGecko. Herd: find out if your bag is really one bet. Data by CoinGecko, built on Solana."
-
-(Read the live numbers off the site on the day you record; they change daily.)
+**2:40–3:00 · Close**
+"Everything refreshes daily from CoinGecko, wallet balances are read from Solana, and nothing needs a signature. Herd: before you buy your next token, check it's really a new bet."

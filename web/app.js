@@ -30,7 +30,7 @@ function render() {
   $('#meta').innerHTML = esc(m.n_universe) + ' Solana tokens · ' + D.window + '-day daily returns ' + esc(D.start) + ' → ' + esc(D.end) + ' · ' + m.n_herds + ' herds · updated ' + esc(upd.toUTCString().slice(5, 22)) + ' UTC' +
     (m.dropped_short_history ? ' · ' + m.dropped_short_history + ' tokens too new for this window' : '') + ' · data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>';
   drawSankey(); drawMap(); drawHerds(); drawCards(); drawWeekly(); drawMethod();
-  if (last) showWallet(last.bal, last.src);
+  if (last) renderReport();
 }
 let inited = false;
 function initOnce() {
@@ -226,10 +226,12 @@ function drawMethod() {
     '</ol><p class="hint">Refreshed daily by a GitHub Action. Findings are generated from these numbers; nothing is hand-written. Not financial advice.</p>';
 }
 
-// ---------- wallet check (read-only)
+// ---------- wallet check (read-only) + pretend wallet + "would this token diversify me?"
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 const RPCS = ['https://api.mainnet-beta.solana.com'];
 const SOLM = 'So11111111111111111111111111111111111111112';
+const LIQ_FLOOR = 250000;
+let pretend = [], lastCheck = null;
 async function rpc(url, method, params) {
   const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params})});
   const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
@@ -253,67 +255,162 @@ async function balancesViaJupiter(addr) {
   for (const [k, v] of Object.entries(j)) { const key = k === 'SOL' ? SOLM : k; if (v.uiAmount > 0) out[key] = (out[key] || 0) + v.uiAmount; }
   return {bal: out, src: 'Jupiter balances API (Solana chain data)'};
 }
+const symOf = id => id === 'solana' ? 'SOL' : D.tokens[id].symbol;
+const labOf = id => id === 'solana' ? 'Layer 1' : D.tokens[id].label;
+const keyOf = id => id === 'solana' ? 'SOL' : (D.tokens[id].herd >= 0 ? 'h' + D.tokens[id].herd : 'loner:' + id);
+const keyName = k => k === 'SOL' ? 'SOL (the market itself)' : k[0] === 'h' ? herdName(+k.slice(1)) : 'On its own: ' + symOf(k.slice(6));
+const keyCol = k => k === 'SOL' ? '#ffffff' : k[0] === 'h' ? herdColor(+k.slice(1)) : LONER;
+
 function initWallet() {
   $('#samples').innerHTML = SAMPLES.map(s => '<button data-a="' + s.a + '">' + esc(s.n) + '</button>').join('');
   $('#samplenote').textContent = SAMPLES.length ? 'Samples are public on-chain addresses picked from CoinGecko top-holder data. They are not endorsements and not linked to anyone we know.' : '';
   $('#samples').querySelectorAll('button').forEach(b => b.onclick = () => { $('#addr').value = b.dataset.a; checkWallet(b.dataset.a); });
   $('#wform').onsubmit = e => { e.preventDefault(); checkWallet($('#addr').value.trim()); };
+  // pretend wallet
+  const opts = Object.entries(D.tokens).sort((a, b) => (b[1].mcap || 0) - (a[1].mcap || 0)).map(([, t]) => '<option value="' + esc(t.symbol) + ' · ' + esc(t.name) + '">').join('') + '<option value="SOL · Solana">';
+  $('#tokopts').innerHTML = opts;
+  $('#pAdd').onclick = addPretend; $('#ptok').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addPretend(); } };
+  $('#pGo').onclick = () => { if (pretend.length) { last = {pretend: pretend.slice()}; renderReport(); $('#wout').scrollIntoView({behavior: 'smooth'}); } };
+  $('#pAI').onclick = () => preset(['AI', 'AI', 'AI', 'AI', 'AI'], false);
+  $('#pMix').onclick = () => preset(['Meme', 'DeFi', 'Tokenized stock', 'Gold / commodity', 'AI'], true);
   const q = new URLSearchParams(location.search).get('wallet'); if (q) { $('#addr').value = q; checkWallet(q); }
+}
+function resolve(q) {
+  q = (q || '').trim().toLowerCase(); if (!q) return null;
+  const sym = q.split(' · ')[0];
+  if (sym === 'sol' || q === 'solana') return 'solana';
+  const ids = Object.keys(D.tokens);
+  return ids.find(i => D.tokens[i].symbol.toLowerCase() === sym) || ids.find(i => D.tokens[i].name.toLowerCase() === q) || ids.find(i => D.tokens[i].name.toLowerCase().startsWith(q)) || null;
+}
+function addPretend() {
+  const id = resolve($('#ptok').value); if (!id) { $('#pmsg').textContent = 'Pick a token from the list (name or symbol).'; return; }
+  if (!pretend.includes(id)) pretend.push(id); $('#ptok').value = ''; $('#pmsg').textContent = ''; drawPretend();
+}
+function drawPretend() {
+  $('#pchips').innerHTML = pretend.map((id, i) => '<span class="chip x" data-i="' + i + '">' + esc(symOf(id)) + ' ✕</span>').join('');
+  $('#pchips').querySelectorAll('.chip').forEach(c => c.onclick = () => { pretend.splice(+c.dataset.i, 1); drawPretend(); });
+}
+function preset(labels, withSol) {
+  const used = new Set(), ids = [];
+  if (withSol) { ids.push('solana'); used.add('solana'); }
+  for (const L of labels) {
+    const c = Object.keys(D.tokens).filter(i => D.tokens[i].label === L && !used.has(i)).sort((a, b) => (D.tokens[b].mcap || 0) - (D.tokens[a].mcap || 0))[0];
+    if (c) { ids.push(c); used.add(c); }
+  }
+  pretend = ids; drawPretend(); last = {pretend: ids.slice()}; renderReport(); $('#wout').scrollIntoView({behavior: 'smooth'});
 }
 async function checkWallet(addr) {
   const out = $('#wout');
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) { out.innerHTML = '<p>That doesn\'t look like a Solana address.</p>'; return; }
   out.innerHTML = '<p>Reading public balances…</p>';
   let got;
-  try { got = await balancesViaRpc(addr); } catch (e) { try { got = await balancesViaJupiter(addr); } catch (e2) { out.innerHTML = '<p>Couldn\'t read this wallet right now (public RPC busy). Try again in a minute.</p>'; return; } }
-  last = got; showWallet(got.bal, got.src);
+  try { got = await balancesViaRpc(addr); } catch (e) { try { got = await balancesViaJupiter(addr); } catch (e2) { out.innerHTML = '<p>Couldn\'t read this wallet right now (public RPC busy). Try again in a minute, or build a pretend wallet below.</p>'; return; } }
+  last = {bal: got.bal, src: got.src}; lastCheck = null; renderReport();
 }
-function score(bal) {
-  const W = D.wallet, pos = {}; let unknown = 0;
-  for (const [mint, amt] of Object.entries(bal)) {
+function currentPos() {
+  const W = D.wallet, pos = {}; let unknown = 0, dropped = 0;
+  if (last.pretend) { for (const id of last.pretend) { if (W.ids.includes(id)) pos[id] = 1000; else dropped++; } return {pos, unknown, dropped}; }
+  for (const [mint, amt] of Object.entries(last.bal)) {
     let id = W.mints[mint]; if (!id) { unknown++; continue; }
     id = W.alias[id] || id; if (!W.ids.includes(id)) { unknown++; continue; }
     const v = amt * (W.prices[id] || 0); if (v < 1) continue; pos[id] = (pos[id] || 0) + v;
   }
-  const ids = Object.keys(pos); if (!ids.length) return {ids, unknown};
-  const tot = ids.reduce((s, i) => s + pos[i], 0), w = ids.map(i => pos[i] / tot);
-  const hw = {};
-  ids.forEach((id, k) => { const key = id === 'solana' ? 'SOL' : (D.tokens[id].herd >= 0 ? 'h' + D.tokens[id].herd : 'loner:' + id); hw[key] = (hw[key] || 0) + w[k]; });
-  const effHerds = 1 / Object.values(hw).reduce((s, x) => s + x * x, 0);
-  const ix = ids.map(i => W.ids.indexOf(i)); let num = 0, den = 0;
+  return {pos, unknown, dropped};
+}
+function betsOf(pos) {
+  const W = D.wallet, ids = Object.keys(pos); if (!ids.length) return 0;
+  const tot = ids.reduce((s, i) => s + pos[i], 0), ix = ids.map(i => W.ids.indexOf(i)), w = ids.map(i => pos[i] / tot);
+  let num = 0, den = 0;
   ix.forEach((a, p) => { num += w[p] * W.vol[a]; ix.forEach((b, q) => { den += w[p] * w[q] * W.vol[a] * W.vol[b] * (a === b ? 1 : W.corr[a][b]); }); });
-  const bets = Math.pow(num / Math.sqrt(den), 2);
-  
-  const mat = ids.filter((i, k) => w[k] >= 0.01), labels = new Set(mat.map(i => i === 'solana' ? 'Layer 1 (SOL)' : D.tokens[i].label));
-  return {ids, mat, pos, tot, w, hw, effHerds, bets, labels, unknown};
+  return den > 0 ? Math.pow(num / Math.sqrt(den), 2) : 1;
 }
-function verdict(s) { return s.bets < 2 ? 'essentially one bet: these tokens rise and fall together' : s.bets < Math.max(2.5, s.ids.length / 2) ? 'fewer real bets than it looks: several holdings move as a pack' : 'reasonably spread: the holdings don\'t all move together'; }
-function showWallet(bal, src) {
-  const out = $('#wout'), s = score(bal), W = D.wallet;
-  if (!s.ids.length) { out.innerHTML = '<p>No tracked tokens worth over $1 found (' + Object.keys(bal).length + ' balances read via ' + esc(src) + '). Herd tracks ' + D.method.n_universe + ' Solana tokens plus SOL in this window; newer tokens drop out of longer windows.</p>'; return; }
-  const order = s.ids.slice().sort((a, b) => s.pos[b] - s.pos[a]);
-  const hkeys = Object.entries(s.hw).sort((a, b) => b[1] - a[1]);
-  const hcol = k => k === 'SOL' ? '#ffffff' : k[0] === 'h' ? herdColor(+k.slice(1)) : LONER;
-  const rows = order.map(id => { const t = D.tokens[id], isS = id === 'solana', h = isS ? 'SOL (the market itself)' : herdName(t.herd);
-    return '<tr><td>' + esc(isS ? 'SOL' : t.symbol) + '</td><td>' + esc(isS ? 'Layer 1' : t.label) + '</td><td style="color:' + (isS ? '#fff' : herdColor(t.herd)) + '">' + esc(h) + '</td><td>' + (100 * s.pos[id] / s.tot).toFixed(1) + '%</td></tr>'; }).join('');
-  out.innerHTML = '<div class="sc"><div class="sub">You hold <b>' + s.ids.length + ' tokens</b> across <b>' + s.labels.size + ' label' + (s.labels.size > 1 ? 's' : '') + '</b>, but it\'s really</div>' +
-    '<div class="big">' + s.bets.toFixed(1) + ' bet' + (s.bets >= 1.05 ? 's' : '') + '</div>' +
-    '<div class="hb">' + hkeys.map(([k, v]) => '<i style="width:' + (v * 100).toFixed(1) + '%;background:' + hcol(k) + '"></i>').join('') + '</div>' +
-    '<div class="verdict">Counting holdings of at least 1% of tracked value. This wallet is ' + verdict(s) + '. Effective herds: ' + s.effHerds.toFixed(1) + ' · tracked value ' + fmt$(s.tot) + ' · ' + D.window + '-day window.</div>' +
+function portfolio(pos) {
+  const ids = Object.keys(pos), tot = ids.reduce((s, i) => s + pos[i], 0), w = ids.map(i => pos[i] / tot), hw = {}, members = {};
+  ids.forEach((id, k) => { const key = keyOf(id); hw[key] = (hw[key] || 0) + w[k]; (members[key] = members[key] || []).push(id); });
+  const mat = ids.filter((i, k) => w[k] >= 0.01), labels = new Set(mat.map(labOf));
+  return {ids, pos, tot, w, hw, members, mat, labels, bets: betsOf(pos), effHerds: 1 / Object.values(hw).reduce((s, x) => s + x * x, 0)};
+}
+const fmtBets = x => (Math.abs(x) < 0.05 ? '0.0' : x.toFixed(1));
+function verdict(b, n) { return b < 2 ? 'essentially one bet: these tokens rise and fall together' : b < Math.max(2.5, n / 2) ? 'fewer real bets than it looks: several holdings move as a pack' : 'reasonably spread: the holdings don\'t all move together'; }
+
+function renderReport() {
+  const out = $('#wout'), cp = currentPos(), P = portfolio(cp.pos);
+  if (!P.ids.length) { out.innerHTML = '<p>No tracked tokens worth over $1 found. Herd tracks ' + D.method.n_universe + ' Solana tokens plus SOL in this window; newer tokens drop out of longer windows. Try the pretend wallet.</p>'; return; }
+  window._P = P;
+  const keys = Object.entries(P.hw).sort((a, b) => b[1] - a[1]);
+  const grp = keys.map(([k, v]) => {
+    const mem = P.members[k].sort((a, b) => P.pos[b] - P.pos[a]), many = mem.length > 1 && k !== 'SOL';
+    return '<li><i style="background:' + keyCol(k) + '"></i><b>' + Math.round(v * 100) + '%</b> · ' + esc(keyName(k)) + ': ' + mem.map(m => esc(symOf(m)) + ' (' + labOf(m) + ')').join(', ') +
+      (many ? '<br><span class="warn">' + mem.length + ' holdings that move together, so they count as roughly one bet.</span>' : '') + '</li>';
+  }).join('');
+  const src = last.pretend ? 'Pretend wallet: $1,000 in each token you picked.' : 'Read via ' + esc(last.src) + '. ' + cp.unknown + ' other balances aren\'t tracked (NFTs, small, new, stablecoin or filtered-out tokens).';
+  out.innerHTML = '<div class="sc"><div class="sub">You hold <b>' + P.mat.length + ' token' + (P.mat.length > 1 ? 's' : '') + '</b> across <b>' + P.labels.size + ' label' + (P.labels.size > 1 ? 's' : '') + '</b>, but it\'s really</div>' +
+    '<div class="big">' + P.bets.toFixed(1) + ' bet' + (P.bets >= 1.05 ? 's' : '') + '</div>' +
+    '<div class="hb">' + keys.map(([k, v]) => '<i style="width:' + (v * 100).toFixed(1) + '%;background:' + keyCol(k) + '"></i>').join('') + '</div>' +
+    '<div class="verdict">This wallet is ' + verdict(P.bets, P.mat.length) + '. Counting holdings of at least 1% of tracked value · tracked value ' + fmt$(P.tot) + ' · ' + D.window + '-day window.</div>' +
     '<div class="cardbtns"><button id="scSave">Save scorecard</button><button id="scX">Post on X</button></div></div>' +
-    '<p class="hint">Read via ' + esc(src) + '. ' + s.unknown + ' other balances aren\'t tracked (NFTs, small, new or filtered-out tokens). Prices: CoinGecko.</p>' +
-    '<table><tr><th>Token</th><th>Label</th><th>Real herd</th><th>Weight</th></tr>' + rows + '</table>';
-  const txt = 'I hold ' + s.mat.length + ' Solana tokens across ' + s.labels.size + ' labels, but Herd says it\'s really ' + s.bets.toFixed(1) + ' bets. Data by @coingecko 🐃 @coingecko_api @superteam';
-  $('#scSave').onclick = () => shareCanvas(scoreCanvas(s, hkeys, hcol), 'herd-wallet-scorecard.png', txt);
+    '<h3>Which holdings are the same bet?</h3><ul class="grp">' + grp + '</ul>' +
+    '<h3>Would this token diversify me?</h3><div class="chk"><form id="cform"><input id="ctok" list="tokopts" placeholder="Token name or symbol" autocomplete="off"><input id="camt" inputmode="decimal" placeholder="$ amount (default: your average holding)"><button>Check</button></form><div id="cout"></div></div>' +
+    '<h3>Tokens that would actually spread your risk</h3><div id="sugg"></div>' +
+    '<p class="hint">' + src + (cp.dropped ? ' ' + cp.dropped + ' picked tokens are too new for this window.' : '') + ' Prices: CoinGecko.</p>' +
+    '<table><tr><th>Token</th><th>Label</th><th>Real herd</th><th>Weight</th></tr>' + P.ids.slice().sort((a, b) => P.pos[b] - P.pos[a]).map(id => '<tr><td>' + esc(symOf(id)) + '</td><td>' + esc(labOf(id)) + '</td><td style="color:' + keyCol(keyOf(id)) + '">' + esc(keyName(keyOf(id))) + '</td><td>' + (100 * P.pos[id] / P.tot).toFixed(1) + '%</td></tr>').join('') + '</table>';
+  const txt = 'I hold ' + P.mat.length + ' Solana tokens across ' + P.labels.size + ' labels, but Herd says it\'s really ' + P.bets.toFixed(1) + ' bets. Data by @coingecko 🐃 @coingecko_api @superteam';
+  $('#scSave').onclick = () => shareCanvas(scoreCanvas(P, keys), 'herd-wallet-scorecard.png', txt);
   $('#scX').onclick = () => openX(txt);
+  $('#cform').onsubmit = e => { e.preventDefault(); runCheck(resolve($('#ctok').value), parseFloat($('#camt').value)); };
+  drawSuggestions(P);
+  if (lastCheck) runCheck(lastCheck.id, lastCheck.amt, true);
 }
-function scoreCanvas(s, hkeys, hcol) {
+function peersHeld(id, P) {
+  const W = D.wallet, a = W.ids.indexOf(id);
+  return P.ids.filter(h => h !== id).map(h => ({h, c: W.corr[a][W.ids.indexOf(h)]})).sort((x, y) => y.c - x.c);
+}
+function checkResult(id, amt, P) {
+  const avg = P.tot / P.mat.length, a = amt > 0 ? amt : avg, pos2 = Object.assign({}, P.pos); pos2[id] = (pos2[id] || 0) + a;
+  const after = betsOf(pos2), d = after - P.bets, near = peersHeld(id, P).filter(x => x.c >= 0.4).slice(0, 3), same = P.ids.filter(h => h !== id && keyOf(h) === keyOf(id) && keyOf(id) !== 'SOL');
+  const names = (near.length ? near.map(x => x.h) : same).slice(0, 3).map(symOf).join(', ');
+  let line;
+  if (d < 0.15) line = 'Adds only ' + fmtBets(d) + ' bets: ' + (names ? 'it moves with ' + names + ', which you already hold.' : 'it behaves like what you already hold.');
+  else if (d < 0.4) line = 'Adds ' + fmtBets(d) + ' bets: partly new.' + (names ? ' It still moves with ' + names + '.' : '');
+  else line = 'Adds ' + fmtBets(d) + ' bets: genuinely different from your holdings.' + (names ? ' Closest to ' + names + '.' : '');
+  return {d, before: P.bets, after, line, a, avg, held: !!P.pos[id]};
+}
+function runCheck(id, amt, quiet) {
+  const out = $('#cout'), P = window._P;
+  if (!id) { out.innerHTML = '<p class="hint">Pick a token from the list (name or symbol).</p>'; return; }
+  lastCheck = {id, amt};
+  const R = checkResult(id, amt, P), t = id === 'solana' ? {name: 'Solana', symbol: 'SOL', label: 'Layer 1'} : D.tokens[id];
+  out.innerHTML = '<div class="sc"><div class="sub">Add <b>' + esc(t.symbol) + '</b> (' + esc(t.name) + ', ' + esc(t.label) + ')?</div><div class="big">+' + fmtBets(R.d) + ' bets</div>' +
+    '<div class="verdict"><b>' + esc(R.line) + '</b><br>Your bets: ' + P.bets.toFixed(1) + ' → ' + R.after.toFixed(1) + ' · assuming ' + fmt$(R.a) + (amt > 0 ? '' : ' (your average holding)') + (R.held ? ' · you already hold some' : '') + '. Not financial advice: diversification analysis only.</div>' +
+    '<div class="cardbtns"><button id="ckSave">Save image</button><button id="ckX">Post on X</button></div></div>';
+  const txt = 'Before buying ' + t.symbol + ': Herd says it adds ' + fmtBets(R.d) + ' independent bets to my Solana wallet (' + P.bets.toFixed(1) + ' → ' + R.after.toFixed(1) + '). Data by @coingecko 🐃 @coingecko_api @superteam';
+  $('#ckSave').onclick = () => shareCanvas(checkCanvas(t, R, P), 'herd-token-check.png', txt);
+  $('#ckX').onclick = () => openX(txt);
+}
+function drawSuggestions(P) {
+  const held = new Set(P.ids.map(keyOf)), avg = P.tot / P.mat.length, box = $('#sugg');
+  const cands = Object.keys(D.tokens).filter(id => (D.tokens[id].liq || 0) >= LIQ_FLOOR && !P.pos[id] && !held.has(keyOf(id)));
+  const sc = cands.map(id => { const p2 = Object.assign({}, P.pos); p2[id] = avg; return {id, d: betsOf(p2) - P.bets}; }).sort((a, b) => b.d - a.d);
+  const seen = new Set(), top = []; for (const x of sc) { const k = keyOf(x.id); if (!seen.has(k)) { seen.add(k); top.push(x); } if (top.length === 5) break; }
+  if (!top.length) { box.innerHTML = '<p class="hint">No liquid token from a herd you don\'t already hold in this window.</p>'; return; }
+  box.innerHTML = '<p class="hint">From herds you don\'t hold yet, best one per herd, ranked by bets added at your average position size, and only tokens with at least ' + fmt$(LIQ_FLOOR) + ' of pool liquidity (CoinGecko onchain data). <b>Not financial advice: diversification analysis only.</b></p>' +
+    top.map(x => { const t = D.tokens[x.id]; return '<div class="herd"><b>' + esc(t.symbol) + '</b> <span style="color:#8cc84b">+' + fmtBets(x.d) + ' bets</span> · ' + esc(t.label) + '<br><span style="color:#8b949e">' + esc(herdName(t.herd)) + ' · liquidity ' + fmt$(t.liq) + ' · moves most like ' + esc(t.peers.join(', ')) + '</span></div>'; }).join('');
+}
+function scoreCanvas(P, keys) {
   const [c, x] = baseCanvas();
   x.fillStyle = '#e6edf3'; x.font = '600 44px system-ui,sans-serif';
-  x.fillText('You hold ' + s.mat.length + ' token' + (s.mat.length > 1 ? 's' : '') + ' across ' + s.labels.size + ' label' + (s.labels.size > 1 ? 's' : '') + ', but it\'s really', 60, 190);
-  x.fillStyle = '#8cc84b'; x.font = '900 190px system-ui,sans-serif'; x.fillText(s.bets.toFixed(1) + ' bet' + (s.bets >= 1.05 ? 's' : ''), 60, 380);
-  let px = 60; for (const [k, v] of hkeys) { const w = v * 1080; x.fillStyle = hcol(k); x.fillRect(px, 420, Math.max(w - 2, 1), 26); px += w; }
-  x.fillStyle = '#c9d1d9'; x.font = '30px system-ui,sans-serif'; wrap(x, 'This wallet is ' + verdict(s) + '. Effective herds: ' + s.effHerds.toFixed(1) + '.', 60, 500, 1080, 40);
+  x.fillText('You hold ' + P.mat.length + ' token' + (P.mat.length > 1 ? 's' : '') + ' across ' + P.labels.size + ' label' + (P.labels.size > 1 ? 's' : '') + ', but it\'s really', 60, 190);
+  x.fillStyle = '#8cc84b'; x.font = '900 190px system-ui,sans-serif'; x.fillText(P.bets.toFixed(1) + ' bet' + (P.bets >= 1.05 ? 's' : ''), 60, 380);
+  let px = 60; for (const [k, v] of keys) { const w = v * 1080; x.fillStyle = keyCol(k); x.fillRect(px, 420, Math.max(w - 2, 1), 26); px += w; }
+  x.fillStyle = '#c9d1d9'; x.font = '30px system-ui,sans-serif'; wrap(x, 'This wallet is ' + verdict(P.bets, P.mat.length) + '. Effective herds: ' + P.effHerds.toFixed(1) + '.', 60, 500, 1080, 40);
   x.fillStyle = '#8b949e'; x.font = '22px system-ui,sans-serif'; x.fillText('Bar = share of the wallet in each real herd', 60, 600);
+  return c;
+}
+function checkCanvas(t, R, P) {
+  const [c, x] = baseCanvas();
+  x.fillStyle = '#e6edf3'; x.font = '600 44px system-ui,sans-serif'; x.fillText('Should I add ' + t.symbol + ' to my Solana wallet?', 60, 190);
+  x.fillStyle = '#8cc84b'; x.font = '900 170px system-ui,sans-serif'; x.fillText('+' + fmtBets(R.d) + ' bets', 60, 370);
+  x.fillStyle = '#c9d1d9'; x.font = '32px system-ui,sans-serif'; let y = wrap(x, R.line, 60, 450, 1080, 42);
+  x.fillStyle = '#8b949e'; x.font = '24px system-ui,sans-serif'; x.fillText('Independent bets: ' + P.bets.toFixed(1) + ' → ' + R.after.toFixed(1) + ' · Not financial advice: diversification analysis only', 60, 600);
   return c;
 }

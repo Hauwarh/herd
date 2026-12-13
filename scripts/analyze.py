@@ -47,8 +47,10 @@ def label_of(cats):
             return name
     return "Other"
 EXCLUDE_LABELS = {"Liquid staked SOL", "Wrapped / bridged", "Yield / RWA fund"}
+LIQ = json.loads((RAW / "liquidity.json").read_text()) if (RAW / "liquidity.json").exists() else {}
 for cid in tokens:
     tokens[cid]["label"] = label_of(tokens[cid]["categories"])
+    tokens[cid]["liq"] = (LIQ.get(cid) or {}).get("reserve_usd")
 
 # ---------- daily prices -> log returns
 series = {}
@@ -285,7 +287,7 @@ def analyze(W):
         tokens={c: dict(symbol=tokens[c]["symbol"].upper(), name=tokens[c]["name"], label=tokens[c]["label"],
                         cats=[x for x in tokens[c]["categories"] if x != "Solana Ecosystem"][:5], herd=herd_of[c],
                         x=round(float(Pn[i][0]), 4), y=round(float(Pn[i][1]), 4), beta=round(now["betas"][c], 2),
-                        mcap=tokens[c]["market_cap"], price=tokens[c]["price"], chg7d=tokens[c]["chg7d"],
+                        mcap=tokens[c]["market_cap"], price=tokens[c]["price"], liq=None if tokens[c].get("liq") is None else round(tokens[c]["liq"]), chg7d=tokens[c]["chg7d"],
                         peers=[tokens[cols[j]]["symbol"].upper() for j in np.argsort(-C[i])[1:4]])
                 for i, c in enumerate(cols)},
         edges=[[u, v, round(d["weight"], 2)] for u, v, d in E],

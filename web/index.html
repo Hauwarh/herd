@@ -8,15 +8,26 @@
 </head><body>
 <header class="hero">
   <div class="brand">🐃 Herd</div>
-  <h1>Five tokens, five labels… <em>one bet?</em></h1>
-  <p class="lede">Herd groups Solana tokens by how their prices <b>actually</b> move together, then checks that against the labels they're sold under (AI, DePIN, memes…).</p>
+  <h1>Before you buy your next Solana token, <em>check it's really a new bet.</em></h1>
+  <p class="lede">Herd measures which tokens actually rise and fall together, so you can see whether a token spreads your risk or just doubles a bet you already have. Paste a wallet to try it.</p>
+  <form id="wform" class="bigform"><input id="addr" placeholder="Paste a Solana wallet address" autocomplete="off" spellcheck="false"><button>Check my wallet</button></form>
+  <div id="samples" class="samples"></div>
+  <p class="hint" id="samplenote"></p>
+  <details class="pw"><summary>No wallet? Build a pretend one</summary>
+    <p class="hint">Pick tokens to see how many real bets they make ($1,000 each), or try a preset.</p>
+    <div class="samples"><button id="pAI" type="button">5 "AI" tokens</button><button id="pMix" type="button">A mixed bag</button></div>
+    <div class="pform"><input id="ptok" list="tokopts" placeholder="Token name or symbol" autocomplete="off"><button id="pAdd" type="button">Add</button></div>
+    <datalist id="tokopts"></datalist><div id="pchips" class="chips"></div><p class="hint" id="pmsg"></p><button id="pGo" type="button">Analyse these tokens</button>
+  </details>
+  <p class="hint">Herd only <b>reads</b> public balances: no wallet connection, no signatures, no transactions.</p>
+  <div id="wout"></div>
   <div class="winrow"><span>Window</span><div class="seg" id="win"><button data-w="30">30d</button><button data-w="90" class="on">90d</button><button data-w="180">180d</button></div></div>
   <p class="meta" id="meta">Loading data…</p>
-  <nav class="tabs"><a href="#flow">Labels vs herds</a><a href="#map">Map</a><a href="#findings">Findings</a><a href="#weekly">This week</a><a href="#wallet">Wallet</a><a href="#method">Method</a></nav>
+  <nav class="tabs"><a href="#wout">Wallet</a><a href="#flow">Labels vs herds</a><a href="#map">Map</a><a href="#findings">Findings</a><a href="#weekly">This week</a><a href="#method">Method</a></nav>
 </header>
 <main>
 <section id="flow">
-  <h2>Labels vs real herds</h2>
+  <h2>Proof: labels vs real herds</h2>
   <p class="hint">Left: the label CoinGecko gives each token. Right: the herd it really moves with. Every ribbon that leaves a label in several directions is a label that doesn't hold up.</p>
   <canvas id="sankey" class="sk"></canvas>
   <div class="cardbtns"><button id="skSave">Save image</button><button id="skX">Post on X</button></div>
@@ -32,14 +43,6 @@
 </section>
 <section id="findings"><h2>What the data says</h2><p class="hint">Generated from the numbers for the selected window. Tap a button to save or share a card.</p><div id="cards" class="cards"></div></section>
 <section id="weekly"><h2>Who switched herds this week</h2><div id="weeklybody"></div></section>
-<section id="wallet">
-  <h2>Check a wallet</h2>
-  <p class="hint">Paste any public Solana address. Herd only <b>reads</b> public balances: no wallet connection, no signatures, no transactions.</p>
-  <form id="wform"><input id="addr" placeholder="Solana wallet address" autocomplete="off" spellcheck="false"><button>Check</button></form>
-  <div id="samples" class="samples"></div>
-  <p class="hint" id="samplenote"></p>
-  <div id="wout"></div>
-</section>
 <section id="method"><h2>Method</h2><div id="methodbody"></div></section>
 </main>
 <footer>

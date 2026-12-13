@@ -30,3 +30,14 @@ footer{max-width:900px;margin:auto;padding:20px 14px 40px;color:var(--mut);font-
 .sc .hb{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 6px}.sc .hb i{display:block}
 .mapwrap{touch-action:pan-y}svg text{paint-order:stroke;stroke:#0d1117;stroke-width:4px;stroke-linejoin:round;font-weight:600}
 svg .sel{stroke:#fff;stroke-width:3}
+
+.hero h1{font-size:28px}.bigform{display:flex;flex-direction:column;gap:8px;margin:14px 0 6px}.bigform input{padding:16px;font-size:16px;border-radius:14px;border:2px solid var(--acc)}
+.bigform button{background:var(--acc);color:#0d1117;font-weight:800;font-size:17px;padding:14px;border:0;border-radius:14px}
+.pw{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.pw summary{cursor:pointer;font-weight:600}
+.pform{display:flex;gap:6px;margin:8px 0}.pform button,#pGo{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.chip.x{cursor:pointer;background:#1f2630}
+#wout h3{margin:18px 0 6px;font-size:18px}.grp{list-style:none;padding:0;margin:0}.grp li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px}
+.grp i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.warn{color:#ffa657;font-size:13px}
+.chk form{display:flex;flex-direction:column;gap:6px}.chk input{padding:12px}.chk button{background:var(--acc);color:#0d1117;font-weight:700;border:0;border-radius:10px;padding:11px}
+#cout .sc .big{font-size:48px}
+@media(min-width:760px){.bigform{flex-direction:row}.bigform input{flex:1}.chk form{flex-direction:row}.hero h1{font-size:38px}}

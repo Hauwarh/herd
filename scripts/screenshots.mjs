@@ -21,13 +21,26 @@ async function shot(name, clipSel) {
 }
 await send('Page.navigate', { url: base + '/' }); await sleep(5000);
 console.log('meta:', await evalJs('document.querySelector("#meta").textContent'));
-await shot('01-flow-labels-vs-herds', '#flow');
-await shot('02-map-by-herd', '#map');
-await evalJs('document.querySelector("#byLabel").click()'); await sleep(500); await shot('03-map-by-label', '.mapwrap');
-await shot('04-findings', '#findings');
+await shot('01-hero-wallet-box', 'header');
+await shot('02-flow-labels-vs-herds', '#flow');
+await shot('03-map-by-herd', '.mapwrap');
+await evalJs('document.querySelector("#byLabel").click()'); await sleep(500); await shot('04-map-by-label', '.mapwrap');
+await shot('05-findings', '#findings');
+// pretend wallet of five AI tokens, then check a look-alike token
+await evalJs('document.querySelector("#pAI").click()'); await sleep(800);
+const aiHerdMate = await evalJs('(()=>{const P=window._P;const hs=new Set(P.ids.map(keyOf));return Object.keys(D.tokens).find(i=>!P.pos[i]&&hs.has(keyOf(i))&&D.tokens[i].label!=="AI")||Object.keys(D.tokens).find(i=>!P.pos[i]&&hs.has(keyOf(i)))})()');
+await evalJs('(()=>{document.querySelector("#ctok").value=D.tokens[' + JSON.stringify(aiHerdMate) + '].symbol;document.querySelector("#cform").requestSubmit()})()');
+await sleep(500);
+console.log('AI-preset report:', await evalJs('document.querySelector(".sc .big").textContent + " | " + document.querySelector(".sc .verdict").textContent'));
+console.log('check lookalike:', await evalJs('document.querySelector("#cout").textContent'));
+console.log('suggestions:', await evalJs('document.querySelector("#sugg").innerText'));
+await shot('06-wallet-report-ai-preset', '#wout');
+await evalJs('document.querySelector("#pMix").click()'); await sleep(800);
+console.log('mixed report:', await evalJs('document.querySelector(".sc .big").textContent + " | " + document.querySelector(".sc .sub").textContent'));
+await evalJs('(()=>{const s=document.querySelector("#sugg .herd b").textContent;document.querySelector("#ctok").value=s;document.querySelector("#cform").requestSubmit()})()'); await sleep(500);
+console.log('check top suggestion:', await evalJs('document.querySelector("#cout").textContent'));
 await evalJs('document.querySelector("#samples button").click()');
-for (let i = 0; i < 30; i++) { await sleep(1000); const t = await evalJs('document.querySelector("#wout").textContent'); if (t && !t.startsWith('Reading')) { console.log('wallet:', t.slice(0, 200)); break; } }
-await shot('05-wallet-scorecard', '#wallet');
-await evalJs('document.querySelector("#win button[data-w=\\"30\\"]").click()'); await sleep(2500); console.log('30d meta:', await evalJs('document.querySelector("#meta").textContent'));
-await shot('06-flow-30d', '#flow');
+for (let i = 0; i < 30; i++) { await sleep(1000); const t = await evalJs('document.querySelector("#wout").textContent'); if (t && !t.startsWith('Reading')) break; }
+console.log('sample wallet A:', await evalJs('document.querySelector(".sc .big").textContent + " | " + document.querySelector(".sc .sub").textContent'));
+await shot('07-wallet-report-real', '#wout');
 chrome.kill(); process.exit(0);

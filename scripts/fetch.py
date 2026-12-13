@@ -83,6 +83,27 @@ MAX_CANDIDATES = int(os.environ.get("HERD_MAX_CANDIDATES", "480"))
 CATEGORIES = ["solana-ecosystem", "solana-meme-coins"]
 
 
+def fetch_liquidity(details):
+    """On-chain liquidity per token: CoinGecko Onchain /networks/solana/tokens/multi (total reserve across pools, 24h volume).
+    Used by the site to suggest only tokens that can really be traded. Cached in data/raw/liquidity.json."""
+    mints = {t["mint"]: cid for cid, t in details.items() if t.get("mint")}
+    out = {}
+    keys = list(mints)
+    for i in range(0, len(keys), 30):
+        j = get("/onchain/networks/solana/tokens/multi/" + ",".join(keys[i:i + 30]))
+        for x in (j or {}).get("data", []):
+            a = x.get("attributes", {}); cid = mints.get(a.get("address"))
+            if not cid:
+                continue
+            try:
+                out[cid] = {"reserve_usd": float(a.get("total_reserve_in_usd") or 0), "volume24h_usd": float((a.get("volume_usd") or {}).get("h24") or 0)}
+            except (TypeError, ValueError):
+                pass
+    (RAW / "liquidity.json").write_text(json.dumps(out))
+    print("liquidity rows:", len(out))
+    return out
+
+
 def main():
     seen, markets = set(), []
     for cat in CATEGORIES:
@@ -138,6 +159,7 @@ def main():
             details[cid]["has_chart"] = True
     (RAW / "tokens.json").write_text(json.dumps({"fetched_at": int(time.time()), "plan": PLAN,
                                                   "days": DAYS, "tokens": details}))
+    fetch_liquidity(details)
     print("done")
 
 
