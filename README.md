@@ -4,7 +4,7 @@ Herd tells you whether a Solana token **actually spreads your risk or just doubl
 
 Entered in the **Analytics, Data & Media** track: the product is a read-and-share report (wallet risk report, labels-vs-herds chart, findings and weekly shifts), with a small decision aid on top. All price, market-cap, category and liquidity data is from the [CoinGecko API](https://www.coingecko.com/en/api).
 
-> Live demo: _add the Vercel URL here_ · Demo video: _add link_
+> Live demo: [herd-orcin.vercel.app](https://herd-orcin.vercel.app/) · Demo video: _add link_
 
 ![Herd home](docs/01-hero-wallet-box.png)
 
