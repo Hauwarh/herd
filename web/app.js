@@ -4,8 +4,8 @@ const PAL = ['#8cc84b','#4fb3ff','#ff7b72','#d2a8ff','#ffa657','#56d4dd','#f2cc6
 const LABEL_PAL = {'Meme':'#ff7b72','AI':'#d2a8ff','DeFi':'#4fb3ff','DePIN':'#ffa657','Gaming':'#f2cc60','Infrastructure / L1':'#56d4dd','Tokenized stock':'#7ee787','Gold / commodity':'#e3b341','Other':'#8b949e'};
 const LONER = '#6e7681';
 const SAMPLES = [
-  ['Mid-size holder (11 tracked tokens)','51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j'],
-  ['Small holder (7 tracked tokens)','CMivUnnbDHxLq9ChV1bSuiQE5ycZf6JVvFFDePMHhHYK'],
+  ['Sample wallet A','51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j'],
+  ['Sample wallet B','CMivUnnbDHxLq9ChV1bSuiQE5ycZf6JVvFFDePMHhHYK'],
   ['Large exchange hot wallet','9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'],
 ];
 let D, mode = 'herd';
