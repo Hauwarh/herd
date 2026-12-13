@@ -1,0 +1,16 @@
+{
+  "outputDirectory": "web",
+  "buildCommand": "",
+  "framework": null,
+  "headers": [
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=600"
+        }
+      ]
+    }
+  ]
+}

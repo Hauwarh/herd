@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herd · how Solana tokens really move together</title>
+<meta name="description" content="Herd clusters Solana tokens by how their prices actually move, and compares those herds with the labels they're marketed under. Data by CoinGecko.">
+<meta property="og:title" content="Herd · your 5 tokens might be 1 bet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="hero">
+  <div class="brand">🐃 Herd</div>
+  <h1>Five tokens, five labels… <em>one bet?</em></h1>
+  <p class="lede">Herd groups Solana tokens by how their prices <b>actually</b> move together, then checks that against the labels they're sold under (AI, DePIN, memes…).</p>
+  <p class="meta" id="meta">Loading data…</p>
+  <nav class="tabs"><a href="#map">Map</a><a href="#findings">Findings</a><a href="#weekly">This week</a><a href="#wallet">Check a wallet</a><a href="#method">Method</a></nav>
+</header>
+<main>
+<section id="map">
+  <h2>The herd map</h2>
+  <p class="hint">Each dot is a token. Tokens that move together sit together. Tap a dot for details.</p>
+  <div class="toggle"><button id="byHerd" class="on">Colour by real herd</button><button id="byLabel">Colour by CoinGecko label</button></div>
+  <div class="mapwrap"><svg id="svg" viewBox="0 0 1000 1000" role="img" aria-label="Network map of Solana tokens"></svg></div>
+  <div id="legend" class="legend"></div>
+  <div id="tip" class="tip" hidden></div>
+  <div id="herdlist"></div>
+</section>
+<section id="findings"><h2>What the data says</h2><p class="hint">Generated automatically from the numbers on every refresh. Tap a card to save or share it.</p><div id="cards" class="cards"></div></section>
+<section id="weekly"><h2>Who switched herds this week</h2><div id="weeklybody"></div></section>
+<section id="wallet">
+  <h2>Check a wallet</h2>
+  <p class="hint">Paste any public Solana address. Herd only <b>reads</b> public balances. No wallet connection, no signatures, no transactions.</p>
+  <form id="wform"><input id="addr" placeholder="Solana wallet address" autocomplete="off" spellcheck="false"><button>Check</button></form>
+  <div id="samples" class="samples"></div>
+  <div id="wout"></div>
+</section>
+<section id="method"><h2>Method</h2><div id="methodbody"></div></section>
+</main>
+<footer>
+  <p class="attr">Price, market-cap and category data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>. Wallet balances read from the Solana blockchain (Solana RPC, Jupiter balances API as fallback).</p>
+  <p>Not financial advice. Built for the CoinGecko × Superteam hackathon · <a href="https://github.com/Hauwarh/herd">source</a></p>
+</footer>
+<script src="app.js"></script>
+</body></html>
